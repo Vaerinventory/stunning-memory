@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>StockFlow</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{--bg:#0f1117;--sur:#161b27;--bdr:#1e2433;--txt:#e2e8f0;--mut:#64748b;--blu:#38bdf8;--grn:#22c55e;--amb:#f59e0b;--red:#ef4444;--pur:#a855f7;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Mono','Courier New',monospace;max-width:480px;margin:0 auto;min-height:100vh;}
+button,input{font-family:inherit;}
+#hdr{background:var(--sur);border-bottom:1px solid var(--bdr);padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;}
+#logo{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--blu);text-transform:uppercase;}
+#sub{font-size:10px;color:var(--mut);letter-spacing:2px;}
+#body{padding:14px 14px 84px;}
+#nav{display:flex;border-top:1px solid var(--bdr);background:var(--sur);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;}
+.nb{flex:1;padding:10px 0 8px;background:none;border:none;border-top:2px solid transparent;color:var(--mut);font-size:10px;letter-spacing:1px;cursor:pointer;}
+.nb.on{color:var(--blu);border-top-color:var(--blu);}
+.ni{font-size:16px;display:block;}
+.card{background:var(--sur);border:1px solid var(--bdr);border-radius:8px;padding:14px;margin-bottom:10px;}
+.sec{font-size:10px;color:var(--mut);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
+.btn{border-radius:6px;padding:8px 14px;font-size:11px;font-weight:700;letter-spacing:1px;border:1px solid;cursor:pointer;}
+.bbl{background:var(--blu);color:#0f1117;border-color:var(--blu);}
+.bgr{background:var(--grn);color:#0f1117;border-color:var(--grn);}
+.bam{background:var(--amb);color:#0f1117;border-color:var(--amb);}
+.brd{background:transparent;color:var(--red);border-color:var(--red);}
+.bgh{background:transparent;color:var(--mut);border-color:var(--mut);}
+.bpu{background:transparent;color:var(--pur);border-color:var(--pur);}
+.inp{background:#0f1117;border:1px solid var(--bdr);border-radius:6px;color:var(--txt);padding:10px 11px;font-size:14px;width:100%;outline:none;font-family:inherit;}
+.inp:focus{border-color:var(--blu);}
+.lbl{font-size:9px;color:var(--mut);letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:4px;}
+.bdg{font-size:9px;font-weight:700;border-radius:4px;padding:2px 6px;letter-spacing:1px;display:inline-block;}
+.dbt{background:transparent;border:1px solid #ef444444;border-radius:6px;color:var(--red);width:36px;height:36px;font-size:17px;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.dbt:active{background:#ef444420;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+.scard{background:var(--sur);border-radius:8px;padding:12px;text-align:center;}
+.snum{font-size:26px;font-weight:700;line-height:1;}
+.slbl{font-size:9px;color:var(--mut);letter-spacing:2px;margin-top:3px;text-transform:uppercase;}
+.qr-thumb{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;padding:4px;cursor:pointer;}
+.qr-thumb canvas,.qr-thumb img{display:block!important;border-radius:3px;}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.plabel{background:#fff;color:#000;border:1px solid #ccc;border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px;break-inside:avoid;}
+.pname{font-size:11px;font-weight:700;text-align:center;color:#000;font-family:monospace;line-height:1.3;}
+.pdet{font-size:9px;color:#555;font-family:monospace;text-align:center;}
+.pid{font-size:7px;color:#aaa;letter-spacing:2px;font-family:monospace;margin-top:3px;}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);border-radius:8px;padding:8px 18px;font-size:11px;z-index:99;white-space:nowrap;letter-spacing:1px;display:none;pointer-events:none;}
+#mov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:none;align-items:center;justify-content:center;}
+#mbox{background:var(--sur);border:1px solid var(--bdr);border-radius:12px;padding:22px;width:88%;max-width:340px;}
+#mmsg{font-size:13px;margin-bottom:18px;line-height:1.6;}
+.row{display:flex;gap:8px;align-items:center;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.sm{font-size:10px;color:var(--mut);}
+.tc{text-align:center;}
+.mb8{margin-bottom:8px;}
+.mb10{margin-bottom:10px;}
+.mb14{margin-bottom:14px;}
+/* URL setup banner */
+#urlbanner{background:#1e3a5f;border:1px solid #38bdf844;border-radius:8px;padding:12px 14px;margin-bottom:12px;display:none;}
+</style>
+</head>
+<body>
+<div id="hdr">
+  <div><div id="logo">StockFlow</div><div id="sub">INVENTORY · QR · EXCEL</div></div>
+  <button class="btn bgh" onclick="exportExcel()">&#8595; XLS</button>
+</div>
+<div id="body"></div>
+<nav id="nav">
+  <button class="nb on" id="nb-dashboard" onclick="go('dashboard')"><span class="ni">&#9632;</span>HOME</button>
+  <button class="nb"    id="nb-scan"      onclick="go('scan')"><span class="ni">&#9671;</span>SCAN</button>
+  <button class="nb"    id="nb-items"     onclick="go('items')"><span class="ni">&#9638;</span>ITEMS</button>
+  <button class="nb"    id="nb-log"       onclick="go('log')"><span class="ni">&#8801;</span>LOG</button>
+</nav>
+<div id="toast"></div>
+<div id="mov">
+  <div id="mbox">
+    <div id="mmsg"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:4px">
+      <button class="btn bgh" onclick="mresolve(false)">Cancel</button>
+      <button class="btn brd" onclick="mresolve(true)">Delete</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ── APP URL — automatically detected, used in QR codes ── */
+var APP_URL = (function(){
+  var h = window.location.href.split("?")[0].replace(/\/+$/,"");
+  return h;
+})();
+
+var DEMO = [
+  {id:"A1B2C3D",name:"M8 Hex Bolts",      sku:"BOLT-M8-100",qty:240,min:50, location:"Bin A1",    unit:"pcs", category:"Fasteners"},
+  {id:"E4F5G6H",name:"Steel Bracket 50mm",sku:"BRKT-50-SS", qty:18, min:20, location:"Shelf B3",  unit:"pcs", category:"Brackets"},
+  {id:"I7J8K9L",name:"Hydraulic Oil 5L",  sku:"OIL-HYD-5L",qty:6,  min:4,  location:"Store Room",unit:"can", category:"Fluids"},
+  {id:"M1N2O3P",name:"Safety Gloves L",   sku:"PPE-GLV-L",  qty:3,  min:10, location:"Cabinet C", unit:"pair",category:"PPE"},
+  {id:"Q4R5S6T",name:"3mm Drill Bit",     sku:"DRILL-3MM",  qty:45, min:15, location:"Tool Wall", unit:"pcs", category:"Tooling"},
+];
+
+/* ── PERSISTENCE — save/load from localStorage ── */
+function saveData(){
+  try{
+    localStorage.setItem("sf_items", JSON.stringify(items));
+    localStorage.setItem("sf_log",   JSON.stringify(txLog));
+  }catch(e){}
+}
+function loadData(){
+  try{
+    var si=localStorage.getItem("sf_items");
+    var sl=localStorage.getItem("sf_log");
+    if(si) items=JSON.parse(si);
+    else   items=DEMO;
+    if(sl) txLog=JSON.parse(sl);
+    else   txLog=[];
+  }catch(e){
+    items=DEMO; txLog=[];
+  }
+}
+
+var items=[], txLog=[], curView="dashboard", scanMode="in", scanSel=null, qrItem=null;
+var _mres=null, _jsqrCBs=[], _toastT, printTarget=null, qrCache={};
+
+/* ── On load: check for ?item= in URL and open scan view ── */
+window.addEventListener("load", function(){
+  loadData();
+  var params = new URLSearchParams(window.location.search);
+  var itemId = params.get("item");
+  if(itemId){
+    var found = items.find(function(it){return it.id===itemId||it.sku===itemId;});
+    if(found){
+      scanSel = found;
+      curView = "scan";
+      render();
+      return;
+    }
+  }
+  render();
+});
+
+function itemUrl(id){ return APP_URL + "?item=" + encodeURIComponent(id); }
+
+function uid(){return Math.random().toString(36).slice(2,9).toUpperCase();}
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function st(it){
+  if(it.qty===0)     return{label:"OUT",color:"#ef4444"};
+  if(it.qty<=it.min) return{label:"LOW",color:"#f59e0b"};
+  return                   {label:"OK", color:"#22c55e"};
+}
+function bdg(it){
+  var s=st(it);
+  return '<span class="bdg" style="color:'+s.color+';background:'+s.color+'22;border:1px solid '+s.color+'44">'+s.label+'</span>';
+}
+
+/* QR — encodes the full item URL so scanning opens the app */
+function getQR(id, size){
+  var key=id+":"+size;
+  if(qrCache[key]) return qrCache[key];
+  var url=itemUrl(id);
+  var div=document.createElement("div");
+  div.style.cssText="position:fixed;left:-9999px;top:-9999px;";
+  document.body.appendChild(div);
+  new QRCode(div,{text:url,width:size,height:size,correctLevel:QRCode.CorrectLevel.M});
+  var canvas=div.querySelector("canvas");
+  var dataUrl=canvas?canvas.toDataURL("image/png"):"";
+  document.body.removeChild(div);
+  qrCache[key]=dataUrl;
+  return dataUrl;
+}
+
+function injectQRs(){
+  document.querySelectorAll("[data-qr]").forEach(function(el){
+    var id=el.getAttribute("data-qr");
+    var size=parseInt(el.getAttribute("data-sz"))||80;
+    var url=getQR(id,size);
+    el.innerHTML='<img src="'+url+'" width="'+size+'" height="'+size+'" style="display:block;border-radius:3px"/>'
+      +'<div style="font-size:6px;color:#888;text-align:center;margin-top:2px;letter-spacing:1px">'+id+'</div>';
+  });
+}
+
+function showToast(msg,type){
+  var t=document.getElementById("toast");
+  var c={err:["#7f1d1d","#ef4444"],warn:["#78350f","#f59e0b"],ok:["#14532d","#22c55e"]}[type]||["#14532d","#22c55e"];
+  t.style.cssText="display:block;background:"+c[0]+";border:1px solid "+c[1]+";color:#fff;";
+  t.textContent=msg;
+  clearTimeout(_toastT);
+  _toastT=setTimeout(function(){t.style.display="none";},3000);
+}
+
+function askConfirm(msg){
+  return new Promise(function(res){
+    _mres=res;
+    document.getElementById("mmsg").textContent=msg;
+    document.getElementById("mov").style.display="flex";
+  });
+}
+function mresolve(v){
+  document.getElementById("mov").style.display="none";
+  if(_mres){_mres(v);_mres=null;}
+}
+
+function go(view){
+  curView=view;
+  var grp={dashboard:"dashboard",scan:"scan",items:"items",add:"items",qr:"items",labels:"items",log:"log"};
+  ["dashboard","scan","items","log"].forEach(function(id){
+    var el=document.getElementById("nb-"+id);
+    if(el) el.className="nb"+(grp[view]===id?" on":"");
+  });
+  render();
+}
+
+function render(){
+  var el=document.getElementById("body");
+  if(!el) return;
+  var html="";
+  if     (curView==="dashboard") html=rDash();
+  else if(curView==="scan")      html=rScan();
+  else if(curView==="items")     html=rItems();
+  else if(curView==="add")       html=rAdd();
+  else if(curView==="qr")        html=rQR();
+  else if(curView==="labels")    html=rLabels();
+  else if(curView==="log")       html=rLog();
+  el.innerHTML=html;
+  injectQRs();
+  if(curView==="scan") bindCamInput();
+}
+
+/* DASHBOARD */
+function rDash(){
+  var low=items.filter(function(it){return it.qty<=it.min;});
+  var total=items.reduce(function(a,b){return a+b.qty;},0);
+  var isHosted=APP_URL.indexOf("file://") === -1 && APP_URL.indexOf("localhost") === -1 && APP_URL.length > 10;
+  var banner = isHosted ? "" :
+    '<div style="background:#1e3a5f;border:1px solid #38bdf844;border-radius:8px;padding:12px 14px;margin-bottom:12px;">'
+    +'<div style="font-size:11px;font-weight:700;color:#38bdf8;margin-bottom:6px">&#9888; QR Scanning needs a hosted URL</div>'
+    +'<div style="font-size:10px;color:var(--mut);line-height:1.6">To scan QR labels with your phone camera:<br/>'
+    +'1. Go to <strong style="color:#fff">netlify.com/drop</strong><br/>'
+    +'2. Drag this <strong style="color:#fff">index.html</strong> file onto the page<br/>'
+    +'3. You get a free URL — open it on your phone<br/>'
+    +'4. QR codes will open the app automatically</div>'
+    +'</div>';
+  var alerts="";
+  if(low.length){
+    var rows=low.map(function(it){
+      var s=st(it);
+      return '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span>'+esc(it.name)+'</span><span style="color:'+s.color+'">'+it.qty+' '+esc(it.unit)+' '+bdg(it)+'</span></div>';
+    }).join("");
+    alerts='<div class="card" style="border-left:3px solid #ef4444;margin-bottom:14px"><div style="font-size:10px;color:#ef4444;letter-spacing:2px;margin-bottom:8px">&#9888; REORDER ALERTS</div>'+rows+'</div>';
+  }
+  var recent='<div class="sm">No transactions yet</div>';
+  if(txLog.length){
+    recent=txLog.slice(0,5).map(function(l){
+      var col=l.mode==="IN"?"#22c55e":"#f59e0b";
+      return '<div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:5px;border-bottom:1px solid var(--bdr);padding-bottom:5px"><div><span style="color:'+col+'">'+l.mode+'</span> '+esc(l.name)+'</div><div style="color:var(--mut)">'+(l.mode==="IN"?"+":"-")+Math.abs(l.delta)+'</div></div>';
+    }).join("");
+  }
+  return banner+'<div class="sgrid">'
+    +'<div class="scard" style="border:1px solid #38bdf822"><div class="snum" style="color:#38bdf8">'+items.length+'</div><div class="slbl">Items</div></div>'
+    +'<div class="scard" style="border:1px solid #22c55e22"><div class="snum" style="color:#22c55e">'+total.toLocaleString()+'</div><div class="slbl">Total Qty</div></div>'
+    +'<div class="scard" style="border:1px solid #ef444422"><div class="snum" style="color:#ef4444">'+low.length+'</div><div class="slbl">Low/Out</div></div>'
+    +'</div>'+alerts
+    +'<div class="card mb10"><div class="sec">Quick Actions</div><div class="row" style="flex-wrap:wrap;gap:8px">'
+    +'<button class="btn bbl" onclick="scanMode=\'in\';go(\'scan\')">&#9650; Receive</button>'
+    +'<button class="btn bam" onclick="scanMode=\'out\';go(\'scan\')">&#9660; Issue</button>'
+    +'<button class="btn bpu" onclick="exportExcel()">&#8595; Export XLS</button>'
+    +'</div></div>'
+    +'<div class="card mb10"><div class="sec">Import from Excel</div>'
+    +'<div class="sm mb8">Upload a previously exported inventory.xlsx</div>'
+    +'<label class="btn bgh" style="display:inline-block;cursor:pointer">&#8593; Import XLS<input type="file" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)"/></label>'
+    +'</div>'
+    +'<div class="card"><div class="sec">Recent Transactions</div>'+recent+'</div>';
+}
+
+/* ITEMS */
+function rItems(){
+  return '<input class="inp mb10" placeholder="Search name, SKU, category..." oninput="filterItems(this.value)"/>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+    +'<div class="sec" style="margin:0">'+items.length+' items</div>'
+    +'<div style="display:flex;gap:6px">'
+    +'<button class="btn bpu" onclick="printTarget=null;go(\'labels\')">&#127991; Print Labels</button>'
+    +'<button class="btn bgr" onclick="go(\'add\')">+ Add</button>'
+    +'</div></div>'
+    +'<div id="ilist">'+makeRows(items)+'</div>';
+}
+
+function makeRows(list){
+  if(!list.length) return '<div style="font-size:11px;color:var(--mut);text-align:center;margin-top:30px">No items found</div>';
+  return list.map(function(it){
+    var s=st(it);
+    return '<div class="card" style="border-left:3px solid '+s.color+';padding:12px;margin-bottom:8px">'
+      +'<div style="display:flex;align-items:center;gap:10px">'
+      +'<div class="qr-thumb" data-qr="'+it.id+'" data-sz="68" onclick="openQR(\''+it.id+'\')" style="min-width:76px;min-height:76px;flex-shrink:0">'
+      +'<div style="font-size:8px;color:#aaa;padding:24px 6px">...</div>'
+      +'</div>'
+      +'<div style="flex:1;min-width:0;cursor:pointer" onclick="openQR(\''+it.id+'\')">'
+      +'<div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(it.name)+'</div>'
+      +'<div style="font-size:9px;color:var(--mut);margin-top:2px">'+esc(it.sku)+' &middot; '+esc(it.location)+'</div>'
+      +'<div style="margin-top:5px">'+bdg(it)+'</div>'
+      +'</div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">'
+      +'<div style="text-align:right;cursor:pointer" onclick="openQR(\''+it.id+'\')">'
+      +'<div style="font-size:16px;font-weight:700;color:'+s.color+'">'+it.qty+'</div>'
+      +'<div style="font-size:9px;color:var(--mut)">'+esc(it.unit)+'</div>'
+      +'</div>'
+      +'<button class="dbt" onclick="delItem(\''+it.id+'\')">&#128465;</button>'
+      +'</div>'
+      +'</div></div>';
+  }).join("");
+}
+
+function filterItems(q){
+  var lower=q.toLowerCase();
+  var list=lower?items.filter(function(it){
+    return it.name.toLowerCase().includes(lower)||it.sku.toLowerCase().includes(lower)||it.category.toLowerCase().includes(lower);
+  }):items;
+  var el=document.getElementById("ilist");
+  if(el){el.innerHTML=makeRows(list);injectQRs();}
+}
+
+/* LABELS */
+function rLabels(){
+  var list=printTarget?items.filter(function(i){return i.id===printTarget;}):items;
+  var cards=list.map(function(it){
+    var url=getQR(it.id,160);
+    return '<div class="plabel">'
+      +'<img src="'+url+'" width="140" height="140" style="border-radius:4px"/>'
+      +'<div class="pname">'+esc(it.name)+'</div>'
+      +'<div class="pdet">'+esc(it.sku)+'</div>'
+      +'<div class="pdet">'+esc(it.location)+'</div>'
+      +'<div class="pid">'+it.id+'</div>'
+      +'</div>';
+  }).join("");
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+    +'<button class="btn bgh" onclick="go(\'items\')">&#8592; Back</button>'
+    +'<div style="font-size:10px;color:var(--mut)">'+(printTarget?"1 label":list.length+" labels")+'</div>'
+    +'<button class="btn bbl" onclick="downloadLabels()">&#8681; Download to Print</button>'
+    +'</div>'
+    +'<div class="card" style="margin-bottom:14px;text-align:center">'
+    +'<div style="font-size:11px;font-weight:700;color:var(--grn);margin-bottom:6px">How to print these labels</div>'
+    +'<div class="sm" style="line-height:1.8">1. Tap <strong style="color:var(--txt)">Download to Print</strong><br/>2. Open the downloaded file in Safari or Chrome<br/>3. Tap Share &#8594; Print &mdash; done!</div>'
+    +'</div>'
+    +'<div class="pgrid">'+cards+'</div>';
+}
+
+function downloadLabels(){
+  var list=printTarget?items.filter(function(i){return i.id===printTarget;}):items;
+  var cards=list.map(function(it){
+    var url=getQR(it.id,200);
+    return '<div class="label">'
+      +'<img src="'+url+'" width="180" height="180"/>'
+      +'<div class="lname">'+esc(it.name)+'</div>'
+      +'<div class="ldet">'+esc(it.sku)+'</div>'
+      +'<div class="ldet">'+esc(it.location)+'</div>'
+      +'<div class="lid">'+it.id+'</div>'
+      +'</div>';
+  }).join("");
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>StockFlow Labels</title>'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0;}'
+    +'body{font-family:monospace;background:#fff;padding:12px;}'
+    +'.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #ddd;}'
+    +'.top h2{font-size:13px;}'
+    +'.top button{font-family:monospace;background:#000;color:#fff;border:none;border-radius:6px;padding:10px 20px;font-size:13px;font-weight:700;cursor:pointer;}'
+    +'.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}'
+    +'.label{border:1px solid #ccc;border-radius:8px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:5px;page-break-inside:avoid;break-inside:avoid;}'
+    +'.lname{font-size:12px;font-weight:700;text-align:center;}'
+    +'.ldet{font-size:9px;color:#555;text-align:center;}'
+    +'.lid{font-size:7px;color:#aaa;letter-spacing:2px;margin-top:3px;}'
+    +'@media print{.top{display:none;}@page{margin:8mm}}'
+    +'</style></head><body>'
+    +'<div class="top">'
+    +'<h2>StockFlow Labels &mdash; '+list.length+' item'+(list.length===1?"":"s")+'</h2>'
+    +'<button onclick="window.print()">&#128438; Print</button>'
+    +'</div>'
+    +'<div class="grid">'+cards+'</div>'
+    +'</body></html>';
+  var blob=new Blob([html],{type:"text/html"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="stockflow-labels.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+  showToast("Downloaded — open file to print","ok");
+}
+
+/* ADD */
+function rAdd(){
+  return '<div class="card"><div class="sec">New Item</div>'
+    +'<div class="mb10"><label class="lbl">Item Name *</label><input class="inp" id="fn" placeholder="e.g. M8 Hex Bolts"/></div>'
+    +'<div class="mb10"><label class="lbl">SKU / Part Number *</label><input class="inp" id="fs" placeholder="e.g. BOLT-M8-100"/></div>'
+    +'<div class="mb10"><label class="lbl">Category</label><input class="inp" id="fc" placeholder="e.g. Fasteners"/></div>'
+    +'<div class="mb10"><label class="lbl">Storage Location</label><input class="inp" id="fl" placeholder="e.g. Bin A1"/></div>'
+    +'<div class="mb10"><label class="lbl">Unit</label><input class="inp" id="fu" value="pcs"/></div>'
+    +'<div class="g2 mb14">'
+    +'<div><label class="lbl">Starting Qty</label><input class="inp" id="fq" type="number" placeholder="0"/></div>'
+    +'<div><label class="lbl">Min Stock</label><input class="inp" id="fm" type="number" placeholder="0"/></div>'
+    +'</div>'
+    +'<div class="row"><button class="btn bbl" onclick="saveItem()">&#10004; Save</button><button class="btn bgh" onclick="go(\'items\')">Cancel</button></div>'
+    +'</div>';
+}
+function saveItem(){
+  var name=document.getElementById("fn").value.trim();
+  var sku=document.getElementById("fs").value.trim();
+  if(!name||!sku){showToast("Name & SKU required","err");return;}
+  items.push({id:uid(),name:name,sku:sku,
+    category:document.getElementById("fc").value.trim(),
+    location:document.getElementById("fl").value.trim(),
+    unit:document.getElementById("fu").value.trim()||"pcs",
+    qty:parseInt(document.getElementById("fq").value)||0,
+    min:parseInt(document.getElementById("fm").value)||0});
+  saveData();
+  showToast("Item added");
+  go("items");
+}
+
+/* DELETE */
+function delItem(id){
+  var it=items.find(function(i){return i.id===id;});
+  if(!it) return;
+  askConfirm('Delete "'+it.name+'"?\nThis cannot be undone.').then(function(ok){
+    if(!ok) return;
+    items=items.filter(function(i){return i.id!==id;});
+    Object.keys(qrCache).forEach(function(k){if(k.indexOf(id)===0)delete qrCache[k];});
+    saveData();
+    showToast("Item deleted","warn");
+    if(curView==="qr"||curView==="labels") go("items"); else render();
+  });
+}
+
+/* QR DETAIL */
+function openQR(id){
+  var found=items.find(function(i){return i.id===id;});
+  if(found){qrItem=found; go("qr");}
+}
+function rQR(){
+  if(!qrItem) return "";
+  var s=st(qrItem);
+  return '<div class="card">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">'
+    +'<div><div style="font-size:14px;font-weight:700">'+esc(qrItem.name)+'</div>'
+    +'<div class="sm">'+esc(qrItem.sku)+'</div>'
+    +'<div class="sm">'+esc(qrItem.location)+'</div></div>'+bdg(qrItem)+'</div>'
+    +'<div style="text-align:center;margin-bottom:6px">'
+    +'<div class="qr-thumb" data-qr="'+qrItem.id+'" data-sz="200" style="display:inline-flex;min-width:216px;min-height:216px">'
+    +'<div style="font-size:10px;color:#aaa;padding:90px 20px">Generating...</div>'
+    +'</div>'
+    +'</div>'
+    +'<div style="font-size:9px;color:var(--mut);text-align:center;margin-bottom:14px">Scan this with your phone camera to open the app on this item</div>'
+    +'<div class="g2 mb10">'
+    +'<div class="card" style="text-align:center;margin:0"><div style="font-size:20px;font-weight:700;color:#38bdf8">'+qrItem.qty+'</div><div class="sm">Current Stock</div></div>'
+    +'<div class="card" style="text-align:center;margin:0"><div style="font-size:20px;font-weight:700;color:#f59e0b">'+qrItem.min+'</div><div class="sm">Reorder Point</div></div>'
+    +'</div>'
+    +'<div class="row mb10">'
+    +'<button class="btn bgr" onclick="scanMode=\'in\';scanSel=qrItem;go(\'scan\')">&#9650; Receive</button>'
+    +'<button class="btn bam" onclick="scanMode=\'out\';scanSel=qrItem;go(\'scan\')">&#9660; Issue</button>'
+    +'<button class="btn bpu" onclick="printTarget=qrItem.id;go(\'labels\')">&#127991; Print</button>'
+    +'</div>'
+    +'<div class="row">'
+    +'<button class="btn bgh" onclick="go(\'items\')">&#8592; Back</button>'
+    +'<button class="btn brd" onclick="delItem(\''+qrItem.id+'\')">&#128465; Delete</button>'
+    +'</div></div>';
+}
+
+/* SCAN */
+function rScan(){
+  var cin=scanMode==="in"?"bgr":"bgh";
+  var cout=scanMode==="out"?"bam":"bgh";
+  var selHtml="";
+  if(scanSel){
+    var sc=scanMode==="in"?"#22c55e":"#f59e0b";
+    var bc=scanMode==="in"?"bgr":"bam";
+    var bl=scanMode==="in"?"&#9650; Add":"&#9660; Remove";
+    selHtml='<div class="card" style="border-left:3px solid '+sc+'">'
+      +'<div style="font-size:13px;font-weight:700;margin-bottom:4px">'+esc(scanSel.name)+'</div>'
+      +'<div class="sm mb8">SKU: '+esc(scanSel.sku)+' &middot; '+esc(scanSel.location)+'</div>'
+      +'<div style="font-size:11px;margin-bottom:4px">Stock: <strong style="color:#38bdf8">'+scanSel.qty+' '+esc(scanSel.unit)+'</strong></div>'
+      +'<div class="sm mb10">Min: '+scanSel.min+'</div>'
+      +'<label class="lbl">Qty to '+(scanMode==="in"?"Add":"Remove")+'</label>'
+      +'<div class="row" style="margin:8px 0 12px">'
+      +'<button class="btn bgh" style="width:36px;height:36px;padding:0;font-size:20px" onclick="stepQ(-1)">&#8722;</button>'
+      +'<input class="inp" id="aqty" type="number" min="1" value="1" style="width:70px;text-align:center"/>'
+      +'<button class="btn bgh" style="width:36px;height:36px;padding:0;font-size:20px" onclick="stepQ(1)">+</button>'
+      +'</div>'
+      +'<div class="row">'
+      +'<button class="btn '+bc+'" onclick="doStock()">'+bl+'</button>'
+      +'<button class="btn bgh" onclick="scanSel=null;render()">Cancel</button>'
+      +'</div></div>';
+  }
+  return '<div class="card" style="border-left:3px solid '+(scanMode==="in"?"#22c55e":"#f59e0b")+'">'
+    +'<div class="row mb10">'
+    +'<button class="btn '+cin+'" onclick="scanMode=\'in\';render()">&#9650; Receive IN</button>'
+    +'<button class="btn '+cout+'" onclick="scanMode=\'out\';render()">&#9660; Issue OUT</button>'
+    +'</div>'
+    +'<label id="camlabel" for="caminput" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px 20px;cursor:pointer;border:2px dashed var(--bdr);border-radius:10px;margin-bottom:10px">'
+    +'<div style="font-size:52px;line-height:1">&#128247;</div>'
+    +'<div style="font-size:12px;color:var(--blu);font-weight:700;letter-spacing:1px">TAP TO SCAN QR CODE</div>'
+    +'<div style="font-size:10px;color:var(--mut);text-align:center">Takes a photo and decodes it instantly</div>'
+    +'</label>'
+    +'<input type="file" id="caminput" accept="image/*" capture="environment" style="display:none"/>'
+    +'<img id="camprev" style="width:100%;border-radius:8px;display:none;margin-bottom:10px;max-height:220px;object-fit:contain;background:#000" alt=""/>'
+    +'<div id="camstatus" style="display:none;font-size:12px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-bottom:10px;letter-spacing:1px"></div>'
+    +'<canvas id="camcanv" style="display:none"></canvas>'
+    +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'
+    +'<div style="flex:1;height:1px;background:var(--bdr)"></div>'
+    +'<div class="sm">OR TYPE MANUALLY</div>'
+    +'<div style="flex:1;height:1px;background:var(--bdr)"></div>'
+    +'</div>'
+    +'<div class="row">'
+    +'<input class="inp" id="minp" placeholder="Item ID or SKU..." style="flex:1" onkeydown="if(event.key===\'Enter\')manScan()"/>'
+    +'<button class="btn bbl" onclick="manScan()">GO</button>'
+    +'</div></div>'
+    +selHtml;
+}
+
+function bindCamInput(){
+  var inp=document.getElementById("caminput");
+  if(!inp) return;
+  inp.addEventListener("change",function(){
+    if(!inp.files||!inp.files[0]) return;
+    var file=inp.files[0];
+    var prev=document.getElementById("camprev");
+    var status=document.getElementById("camstatus");
+    var blobUrl=URL.createObjectURL(file);
+    prev.src=blobUrl; prev.style.display="block";
+    status.style.cssText="display:block;background:#1e3a5f;color:#38bdf8;border:1px solid #38bdf833;font-size:12px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-bottom:10px;letter-spacing:1px";
+    status.textContent="Scanning...";
+    loadJsQR(function(){
+      var img=new Image();
+      img.onload=function(){
+        var canvas=document.getElementById("camcanv");
+        canvas.width=img.width; canvas.height=img.height;
+        var ctx=canvas.getContext("2d");
+        ctx.drawImage(img,0,0);
+        var data=ctx.getImageData(0,0,canvas.width,canvas.height);
+        var result=window.jsQR(data.data,data.width,data.height,{inversionAttempts:"dontInvert"});
+        URL.revokeObjectURL(blobUrl);
+        if(result&&result.data){
+          onCode(result.data,status);
+        } else {
+          status.style.cssText="display:block;background:#7f1d1d;color:#ef4444;border:1px solid #ef444433;font-size:12px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-bottom:10px;letter-spacing:1px";
+          status.textContent="No QR found - try again or type ID below";
+        }
+        inp.value="";
+      };
+      img.src=blobUrl;
+    });
+  });
+}
+
+function loadJsQR(cb){
+  if(window.jsQR){cb();return;}
+  _jsqrCBs.push(cb);
+  if(document.getElementById("jsqrs")) return;
+  var s=document.createElement("script");
+  s.id="jsqrs";
+  s.src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+  s.onload=function(){_jsqrCBs.forEach(function(f){f();});_jsqrCBs=[];};
+  document.head.appendChild(s);
+}
+
+function onCode(code,statusEl){
+  // code may be a full URL like https://xxx.netlify.app/?item=A1B2C3D
+  // or just a plain ID like A1B2C3D
+  var id=code;
+  try{
+    var u=new URL(code);
+    var p=new URLSearchParams(u.search);
+    if(p.get("item")) id=p.get("item");
+  }catch(e){}
+  var found=items.find(function(it){return it.id===id||it.sku===id;});
+  if(!found){
+    if(statusEl){
+      statusEl.style.cssText="display:block;background:#7f1d1d;color:#ef4444;border:1px solid #ef444433;font-size:12px;font-weight:700;text-align:center;padding:10px;border-radius:8px;margin-bottom:10px;letter-spacing:1px";
+      statusEl.textContent="No match for: "+id;
+    }
+    showToast("Not found: "+id,"err"); return;
+  }
+  scanSel=found; showToast("Scanned: "+found.name,"ok"); render();
+}
+
+function stepQ(d){var el=document.getElementById("aqty");if(el)el.value=Math.max(1,(parseInt(el.value)||1)+d);}
+
+function doStock(){
+  if(!scanSel) return;
+  var qty=parseInt(document.getElementById("aqty").value)||1;
+  var delta=scanMode==="in"?qty:-qty;
+  items=items.map(function(it){
+    if(it.id!==scanSel.id) return it;
+    var nq=Math.max(0,it.qty+delta);
+    txLog.unshift({time:new Date().toLocaleString(),name:it.name,sku:it.sku,delta:delta,mode:delta>0?"IN":"OUT",after:nq,id:Date.now()});
+    return {id:it.id,name:it.name,sku:it.sku,qty:nq,min:it.min,location:it.location,unit:it.unit,category:it.category};
+  });
+  saveData();
+  showToast(delta>0?"Added "+Math.abs(delta)+" units":"Removed "+Math.abs(delta)+" units",delta>0?"ok":"warn");
+  scanSel=null; render();
+}
+
+function manScan(){
+  var inp=document.getElementById("minp");
+  var code=inp?inp.value.trim():"";
+  if(!code) return;
+  onCode(code,null);
+  if(inp) inp.value="";
+}
+
+/* LOG */
+function rLog(){
+  var rows=txLog.map(function(l){
+    var col=l.mode==="IN"?"#22c55e":"#f59e0b";
+    return '<div class="card" style="border-left:3px solid '+col+'">'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:2px">'
+      +'<span style="font-size:12px;font-weight:600">'+esc(l.name)+'</span>'
+      +'<span style="font-size:13px;font-weight:700;color:'+col+'">'+(l.mode==="IN"?"+":"-")+Math.abs(l.delta)+'</span></div>'
+      +'<div style="font-size:9px;color:var(--mut)">'+esc(l.sku)+' &middot; After: '+l.after+'</div>'
+      +'<div style="font-size:9px;color:#475569;margin-top:3px">'+l.time+'</div></div>';
+  }).join("");
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+    +'<div class="sec" style="margin:0">'+txLog.length+' transactions</div>'
+    +'<button class="btn bpu" onclick="exportExcel()">&#8595; Export XLS</button></div>'
+    +(rows||'<div style="font-size:11px;color:var(--mut);text-align:center;margin-top:40px">No transactions yet.</div>');
+}
+
+/* EXCEL */
+function exportExcel(){
+  var ws=XLSX.utils.json_to_sheet(items.map(function(it){
+    return{ID:it.id,Name:it.name,SKU:it.sku,Category:it.category,Qty:it.qty,"Min Stock":it.min,Location:it.location,Unit:it.unit,Status:st(it).label};
+  }));
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"Inventory");
+  if(txLog.length){
+    var ls=XLSX.utils.json_to_sheet(txLog.map(function(l){
+      return{Time:l.time,Item:l.name,SKU:l.sku,Type:l.mode,Change:l.delta,"Stock After":l.after};
+    }));
+    XLSX.utils.book_append_sheet(wb,ls,"Transaction Log");
+  }
+  XLSX.writeFile(wb,"inventory.xlsx");
+  showToast("Excel exported");
+}
+
+function importExcel(inp){
+  var file=inp.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    var wb=XLSX.read(ev.target.result,{type:"binary"});
+    var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    items=rows.map(function(r){
+      return{id:r.ID||uid(),name:r.Name||"",sku:r.SKU||"",qty:parseInt(r.Qty)||0,min:parseInt(r["Min Stock"])||0,location:r.Location||"",unit:r.Unit||"pcs",category:r.Category||""};
+    });
+    qrCache={};
+    saveData();
+    showToast("Imported "+items.length+" items");
+    go("dashboard");
+  };
+  reader.readAsBinaryString(file);
+  inp.value="";
+}
+</script>
+</body>
+</html>
